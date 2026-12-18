@@ -1,0 +1,6 @@
+{
+  "name": "لیست‌یاب",
+  "description": "ردیاب هوشمند اخبار لیست شدن ارزهای دیجیتال در صرافی‌های بزرگ، متوسط و منطقه‌ای با هشدار پیش از لیست شدن و شناسایی اخبار محرک قیمت",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
