@@ -36,6 +36,9 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            STORE_PASS="$KEYSTORE_PASSWORD"
+            KEY_PASS="${KEY_PASSWORD:-$STORE_PASS}"
+            ALIAS_NAME="$KEY_ALIAS"
             echo "Using keystore from KEYSTORE_BASE64 secret."
           else
             STORE_PASS="${KEYSTORE_PASSWORD:-android123}"
@@ -52,17 +55,43 @@ jobs:
               -keypass "$KEY_PASS" \
               -dname "CN=Android Release, OU=Mobile, O=App, L=Tabriz, S=East Azerbaijan, C=IR"
 
-            echo "KEYSTORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
-            echo "KEY_ALIAS=$ALIAS_NAME" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
             echo "Generated temporary my-upload-key.jks for build."
           fi
 
+          {
+            echo "SIGN_STORE_FILE=$(pwd)/my-upload-key.jks"
+            echo "SIGN_STORE_PASSWORD=$STORE_PASS"
+            echo "SIGN_KEY_ALIAS=$ALIAS_NAME"
+            echo "SIGN_KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+
       - name: Build Release APK
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || env.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS || env.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || env.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ env.SIGN_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ env.SIGN_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ env.SIGN_KEY_PASSWORD }}
+
+          RELEASE_STORE_FILE: ${{ env.SIGN_STORE_FILE }}
+          RELEASE_STORE_PASSWORD: ${{ env.SIGN_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ env.SIGN_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ env.SIGN_KEY_PASSWORD }}
+
+          STORE_FILE: ${{ env.SIGN_STORE_FILE }}
+          STORE_PASSWORD: ${{ env.SIGN_STORE_PASSWORD }}
+          KEY_STORE_PASSWORD: ${{ env.SIGN_STORE_PASSWORD }}
+
+          ORG_GRADLE_PROJECT_RELEASE_STORE_FILE: ${{ env.SIGN_STORE_FILE }}
+          ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ env.SIGN_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: ${{ env.SIGN_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD: ${{ env.SIGN_KEY_PASSWORD }}
+
+          ORG_GRADLE_PROJECT_KEYSTORE_FILE: ${{ env.SIGN_STORE_FILE }}
+          ORG_GRADLE_PROJECT_KEYSTORE_PASSWORD: ${{ env.SIGN_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_KEY_ALIAS: ${{ env.SIGN_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_KEY_PASSWORD: ${{ env.SIGN_KEY_PASSWORD }}
+
+          ORG_GRADLE_PROJECT_STORE_FILE: ${{ env.SIGN_STORE_FILE }}
+          ORG_GRADLE_PROJECT_STORE_PASSWORD: ${{ env.SIGN_STORE_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Clean up keystore
@@ -71,7 +100,3 @@ jobs:
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
-        with:
-          name: release-apk
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
